@@ -1,7 +1,9 @@
+import os
+
 import joblib
 import numpy as np
-import shap
-import os
+import pandas as pd
+from fastapi import HTTPException
 
 # load all models once at startup
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -14,77 +16,58 @@ le = joblib.load(os.path.join(MODELS, "label_encoder.pkl"))
 explainer = joblib.load(os.path.join(MODELS, "shap_explainer.pkl"))
 
 ATTACK_CLASSES = list(le.classes_)
+FEATURES = list(scaler.feature_names_in_)
+NORMAL = "Normal Traffic"
+CONFIDENCE_THRESHOLD = 0.7
+
+
+def prepare(features: dict) -> pd.DataFrame:
+    """Validate a flow and return it in the training column order."""
+    missing = [f for f in FEATURES if f not in features]
+    unknown = [f for f in features if f not in FEATURES]
+    if missing or unknown:
+        raise HTTPException(422, f"missing features: {missing}; unknown features: {unknown}")
+    try:
+        values = [float(features[f]) for f in FEATURES]
+    except (TypeError, ValueError):
+        raise HTTPException(422, "all features must be numeric")
+    if not np.isfinite(values).all():
+        raise HTTPException(422, "features must not be NaN or infinite")
+    return pd.DataFrame([values], columns=FEATURES)
+
 
 def run_detection(features: dict) -> dict:
-    feature_names = list(features.keys())
-    raw = np.array(list(features.values()), dtype=float).reshape(1, -1)
+    raw = prepare(features)
     scaled = scaler.transform(raw)
 
-    # tier 1 — isolation forest
-    anomaly_score = iso_forest.decision_function(scaled)[0]
-    anomaly_pred = iso_forest.predict(scaled)[0]
-
-    if anomaly_pred == 1:
-        return {
-            "tier_reached": 1,
-            "flagged": False,
-            "anomaly_score": float(anomaly_score),
-            "attack_type": "benign",
-            "confidence_score": 0.0,
-            "top_shap_features": None,
-        }
-
-    # tier 2 — xgboost
+    # XGBoost classifies every flow
     proba = xgb_model.predict_proba(scaled)[0]
-    confidence = float(np.max(proba))
     class_idx = int(np.argmax(proba))
+    confidence = float(proba[class_idx])
     predicted_class = ATTACK_CLASSES[class_idx]
 
-    if confidence < 0.7:
-        return {
-            "tier_reached": 2,
-            "flagged": True,
-            "anomaly_score": float(anomaly_score),
-            "attack_type": predicted_class,
-            "confidence_score": confidence,
-            "top_shap_features": None,
-        }
-
-    # tier 3 — shap
-    shap_output = explainer(scaled)
-
-    # handle different shap output formats
-    if hasattr(shap_output, 'values'):
-        sv = shap_output.values
-        # shape could be (1, n_features, n_classes) or (1, n_features)
-        if sv.ndim == 3:
-            sv = sv[0, :, class_idx]
-        elif sv.ndim == 2:
-            sv = sv[0, :]
-        else:
-            sv = sv[0]
-    else:
-        # legacy list format
-        if isinstance(shap_output, list):
-            sv = np.array(shap_output[class_idx][0])
-        else:
-            sv = np.array(shap_output[0])
-
-    sv = np.array(sv, dtype=float).flatten()
-    top_indices = np.argsort(np.abs(sv))[::-1][:5]
-    top_shap = {
-        feature_names[i]: {
-            "value": float(raw[0][i]),
-            "shap": float(sv[i])
-        }
-        for i in top_indices
-    }
-
-    return {
-        "tier_reached": 3,
-        "flagged": True,
-        "anomaly_score": float(anomaly_score),
-        "attack_type": predicted_class,
+    result = {
+        "tier_reached": 1,
+        "flagged": False,
+        # recorded for later analysis only, it never blocks or raises an alert
+        "anomaly_score": float(iso_forest.decision_function(scaled)[0]),
+        "attack_type": "benign",
         "confidence_score": confidence,
-        "top_shap_features": top_shap,
+        "top_shap_features": None,
     }
+
+    if predicted_class == NORMAL:
+        return result
+
+    result.update(tier_reached=2, flagged=True, attack_type=predicted_class)
+    if confidence < CONFIDENCE_THRESHOLD:
+        return result
+
+    # explain confident attack predictions, shape is (1, n_features, n_classes)
+    sv = explainer(scaled).values[0, :, class_idx]
+    top = np.argsort(np.abs(sv))[::-1][:5]
+    result["tier_reached"] = 3
+    result["top_shap_features"] = {
+        FEATURES[i]: {"value": float(raw.iat[0, i]), "shap": float(sv[i])} for i in top
+    }
+    return result

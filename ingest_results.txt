@@ -1,0 +1,12 @@
+class             sent  correct  wrong
+Bots               100       76     24
+Brute Force        100      100      0
+DDoS               100      100      0
+DoS                100      100      0
+Normal Traffic     100      100      0
+Port Scanning      100      100      0
+Web Attacks        100      100      0
+
+alerts stored matches attack predictions: True (576)
+feature order makes no difference:        True
+missing feature rejected:                 True (status 422)

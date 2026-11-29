@@ -1,0 +1,96 @@
+
+==================== VALIDATION ====================
+
+--- OLD: Isolation Forest gates XGBoost
+macro F1:            0.4051
+attacks detected:    0.6009
+benign false alarms: 0.0018% (6 flows)
+                precision    recall  f1-score   support
+
+          Bots     1.0000    0.0224    0.0439       312
+   Brute Force     1.0000    0.0027    0.0054      1464
+          DDoS     1.0000    0.6355    0.7771     20482
+           DoS     0.9998    0.8935    0.9437     30999
+Normal Traffic     0.9250    1.0000    0.9610    335209
+ Port Scanning     0.9948    0.0132    0.0260     14511
+   Web Attacks     1.0000    0.0408    0.0784       343
+
+      accuracy                         0.9326    403320
+     macro avg     0.9885    0.3726    0.4051    403320
+  weighted avg     0.9375    0.9326    0.9118    403320
+
+
+--- NEW: XGBoost on every flow
+macro F1:            0.9766
+attacks detected:    0.9989
+benign false alarms: 0.0632% (212 flows)
+                precision    recall  f1-score   support
+
+          Bots     0.8955    0.8237    0.8581       312
+   Brute Force     1.0000    0.9986    0.9993      1464
+          DDoS     1.0000    0.9999    0.9999     20482
+           DoS     0.9985    0.9996    0.9990     30999
+Normal Traffic     0.9998    0.9994    0.9996    335209
+ Port Scanning     0.9903    0.9993    0.9948     14511
+   Web Attacks     0.9854    0.9854    0.9854       343
+
+      accuracy                         0.9993    403320
+     macro avg     0.9813    0.9723    0.9766    403320
+  weighted avg     0.9993    0.9993    0.9993    403320
+
+--- Anomaly queue (threshold -0.6545, target FPR 1.00%)
+benign flows above threshold:     1.0003%
+attacks flagged by Forest alone:  0.2113
+low-priority queue size:          3353
+missed attacks rescued by queue:  0 of 73
+old default threshold benign FPR: 16.8101%
+
+==================== TEST ====================
+
+--- OLD: Isolation Forest gates XGBoost
+macro F1:            0.4077
+attacks detected:    0.6049
+benign false alarms: 0.0012% (5 flows)
+                precision    recall  f1-score   support
+
+          Bots     1.0000    0.0154    0.0304       389
+   Brute Force     1.0000    0.0044    0.0087      1830
+          DDoS     1.0000    0.6453    0.7844     25603
+           DoS     0.9999    0.8953    0.9447     38749
+Normal Traffic     0.9257    1.0000    0.9614    419012
+ Port Scanning     0.9920    0.0136    0.0269     18139
+   Web Attacks     1.0000    0.0513    0.0976       429
+
+      accuracy                         0.9333    504151
+     macro avg     0.9882    0.3750    0.4077    504151
+  weighted avg     0.9379    0.9333    0.9126    504151
+
+
+--- NEW: XGBoost on every flow
+macro F1:            0.9691
+attacks detected:    0.9986
+benign false alarms: 0.0723% (303 flows)
+                precision    recall  f1-score   support
+
+          Bots     0.8538    0.7506    0.7989       389
+   Brute Force     1.0000    0.9989    0.9995      1830
+          DDoS     1.0000    0.9998    0.9999     25603
+           DoS     0.9981    0.9996    0.9989     38749
+Normal Traffic     0.9997    0.9993    0.9995    419012
+ Port Scanning     0.9895    0.9993    0.9943     18139
+   Web Attacks     0.9930    0.9930    0.9930       429
+
+      accuracy                         0.9991    504151
+     macro avg     0.9763    0.9629    0.9691    504151
+  weighted avg     0.9991    0.9991    0.9991    504151
+
+--- Anomaly queue (threshold -0.6545, target FPR 1.00%)
+benign flows above threshold:     1.0038%
+attacks flagged by Forest alone:  0.2139
+low-priority queue size:          4206
+missed attacks rescued by queue:  0 of 117
+old default threshold benign FPR: 16.8103%
+
+Exact feature duplicates shared with training:
+  validation: 0.0429%
+  test: 0.0421%

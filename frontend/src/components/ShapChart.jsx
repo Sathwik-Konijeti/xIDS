@@ -25,16 +25,18 @@ export default function ShapChart({ features }) {
           <Tooltip
             contentStyle={{ background: '#111827', border: '1px solid #374151', borderRadius: 8 }}
             labelStyle={{ color: '#f9fafb' }}
+            itemStyle={{ color: '#d1d5db' }}
+            separator=""
             formatter={(val, _, props) => [
               `SHAP: ${val} | Value: ${props.payload.value}`,
               ''
             ]}
           />
-          {data.map((entry, index) => (
-            <Bar key={index} dataKey="shap" radius={[0, 4, 4, 0]}>
-              <Cell fill={entry.shap >= 0 ? '#3b82f6' : '#ef4444'} />
-            </Bar>
-          ))}
+          <Bar dataKey="shap" radius={[0, 4, 4, 0]}>
+            {data.map((entry) => (
+              <Cell key={entry.name} fill={entry.shap >= 0 ? '#3b82f6' : '#ef4444'} />
+            ))}
+          </Bar>
         </BarChart>
       </ResponsiveContainer>
     </div>

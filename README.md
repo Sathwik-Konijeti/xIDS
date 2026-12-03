@@ -2,8 +2,6 @@
 
 A full-stack intrusion detection prototype that classifies network flows with machine learning, explains confident attack detections with SHAP feature attribution, generates plain English analyst summaries via the Anthropic Claude API, and presents everything through a SOC-style dashboard.
 
-This is a lab and portfolio project, not a production NDR product.
-
 ![xIDS Dashboard](docs/dashboard.png)
 
 ---
